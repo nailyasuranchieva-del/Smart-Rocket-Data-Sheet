@@ -19,7 +19,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
-DB_PATH = BASE_DIR / "04_Database" / "srds.db"
+DB_PATH = BASE_DIR / "04_Database" / "LAUNCHCORE.db"
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 CHAT_ID = os.getenv("CHAT_ID", "").strip()
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
@@ -57,7 +57,7 @@ def init_db():
         }
         missing = [column for column in new_columns if column not in existing]
 
-        backup_path = DB_PATH.parent / "srds_before_v07_backup.db"
+        backup_path = DB_PATH.parent / "LAUNCHCORE_before_v07_backup.db"
         if db_already_existed and missing and not backup_path.exists():
             shutil.copy2(DB_PATH, backup_path)
 
@@ -73,14 +73,14 @@ def get_fonts():
     regular, bold = "Helvetica", "Helvetica-Bold"
 
     if regular_path.exists():
-        if "SRDS" not in pdfmetrics.getRegisteredFontNames():
-            pdfmetrics.registerFont(TTFont("SRDS", str(regular_path)))
-        regular = "SRDS"
+        if "LAUNCHCORE" not in pdfmetrics.getRegisteredFontNames():
+            pdfmetrics.registerFont(TTFont("LAUNCHCORE", str(regular_path)))
+        regular = "LAUNCHCORE"
 
     if bold_path.exists():
-        if "SRDS-Bold" not in pdfmetrics.getRegisteredFontNames():
-            pdfmetrics.registerFont(TTFont("SRDS-Bold", str(bold_path)))
-        bold = "SRDS-Bold"
+        if "LAUNCHCORE-Bold" not in pdfmetrics.getRegisteredFontNames():
+            pdfmetrics.registerFont(TTFont("LAUNCHCORE-Bold", str(bold_path)))
+        bold = "LAUNCHCORE-Bold"
 
     return regular, bold
 
@@ -89,10 +89,10 @@ def header(pdf, page, font, bold):
     width, height = A4
     pdf.setFillColorRGB(0.08, 0.12, 0.18)
     pdf.setFont(bold, 15)
-    pdf.drawString(35, height - 38, "SMART ROCKET DATA SHEET")
+    pdf.drawString(35, height - 38, "LAUNCHCORE")
     pdf.setFillColorRGB(0.25, 0.29, 0.34)
     pdf.setFont(font, 8)
-    pdf.drawRightString(width - 35, height - 38, f"SRDS | PAGE {page} OF 2")
+    pdf.drawRightString(width - 35, height - 38, f"LAUNCHCORE | PAGE {page} OF 2")
     pdf.setStrokeColorRGB(0.15, 0.18, 0.22)
     pdf.setLineWidth(0.8)
     pdf.line(35, height - 49, width - 35, height - 49)
@@ -149,180 +149,50 @@ def fields(pdf, x, y, width, labels, font, size=6.8, step=19):
 
 
 def create_pdf(record):
-    # id, participant, project, team, email, created_at,
-    # rocket_name, owner_name, address, city, state, zip_code
-    (record_id, participant, project, team, email, created_at,
-     rocket_name, owner_name, address, city, state, zip_code) = record
-
     buffer = BytesIO()
     pdf = canvas.Canvas(buffer, pagesize=A4)
-    page_width, page_height = A4
+
+    width, height = A4
     font, bold = get_fonts()
-    left, right = 35, page_width - 35
-    total_width = right - left
-    gap = 12
 
-    # PAGE 1: identity and model description, using the page more evenly.
-    header(pdf, 1, font, bold)
-    y = page_height - 66
+    pdf.setFillColorRGB(0.56, 0.09, 0.09)
+    pdf.setFont(bold, 20)
+    pdf.drawString(45, height - 65, "UMUT ROCKETRY")
 
-    y = section(pdf, left, y, total_width, "Rocket and owner information", bold)
-    half = (total_width - 18) / 2
-    x_right = left + half + 18
+    pdf.setFillColorRGB(0.3, 0.2, 0.2)
+    pdf.setFont(bold, 13)
+    pdf.drawString(45, height - 100, "S1 MODEL REGISTRATION")
 
-    y_left = fields(pdf, left + 6, y, half - 12, [
-        f"Rocket name: {rocket_name or project}",
-        f"Owner's name: {owner_name or participant}",
-        f"Address: {address or ''}",
-    ], font, size=7.0, step=22)
-    y_right = fields(pdf, x_right, y, half - 12, [
-        f"Team: {team or ''}",
-        f"City: {city or ''}",
-        f"State / Region: {state or ''}     Zip: {zip_code or ''}",
-    ], font, size=7.0, step=22)
-    y = min(y_left, y_right) - 3
+    pdf.setStrokeColorRGB(0.75, 0.65, 0.65)
+    pdf.line(45, height - 115, width - 45, height - 115)
 
-    y = section(pdf, left, y, total_width, "Registration information", bold)
-    third = (total_width - 24) / 3
-    fields(pdf, left + 6, y, third - 12, [f"Participant: {participant}"],
-           font, size=6.8, step=19)
-    fields(pdf, left + third + 6, y, third - 12, [f"Email: {email or ''}"],
-           font, size=6.8, step=19)
-    fields(pdf, left + 2 * third + 6, y, third - 12,
-           [f"Registration: SRDS-{record_id:04d}", f"Date: {created_at}"],
-           font, size=6.5, step=19)
-    y -= 43
+    y = height - 155
 
-    y = section(pdf, left, y, total_width, "Model description", bold)
-    col_width = (total_width - 3 * gap) / 4
-    xs = [left + i * (col_width + gap) for i in range(4)]
-
-    yy = heading(pdf, xs[0], y, "Type of rocket", bold)
-    checklist(pdf, xs[0], yy, col_width, [
-        "Sport", "Multi-stage", "Cluster of motors", "Competition",
-        "Scale model", "Fantasy type", "Payload carrier",
-        "High-power rocket", "Radio controlled"
-    ], font, columns=1, size=6.2, row_height=14)
-
-    fields(pdf, xs[1], y, col_width, [
-        "Length", "Diameter", "Number of fins", "Empty mass",
-        "Estimated drag coefficient", "Color", "Nose shape"
-    ], font, size=6.4, step=22)
-
-    fields(pdf, xs[2], y, col_width, [
-        "CP location", "CG location", "Date of design",
-        "Date of construction", "Number of stages",
-        "Number of motors", "Fin shape"
-    ], font, size=6.4, step=22)
-
-    yy = field(pdf, xs[3], y, col_width, "Fin area (single fin)",
-               font, size=6.4, step=21)
-    yy = heading(pdf, xs[3], yy, "Fin airfoil shape", bold)
-    yy = checklist(pdf, xs[3], yy, col_width, [
-        "Square edges", "Rounded edges", "Chambered airfoil", "Symmetrical airfoil"
-    ], font, columns=1, size=5.9, row_height=13)
-    yy = field(pdf, xs[3], yy, col_width, "Recommended motors",
-               font, size=6.1, step=20)
-    yy = checklist(pdf, xs[3], yy, col_width, ["Scratch-built", "Kit"],
-                   font, columns=1, size=6.1, row_height=13)
-    field(pdf, xs[3], yy, col_width, "Kit manufacturer",
-          font, size=6.1, step=20)
-
-    pdf.setFont(font, 6.5)
-    pdf.drawString(left, 24, "SRDS | Tournament documentation")
-    pdf.showPage()
-
-    # PAGE 2: descriptive form sections; technical fields stay blank.
-    header(pdf, 2, font, bold)
-    y_top = page_height - 66
-    box_width = (total_width - 15) / 2
-    lx, rx = left, left + box_width + 15
-
-    yl = section(pdf, lx, y_top, box_width, "Primary recovery system", bold)
-    yr = section(pdf, rx, y_top, box_width, "Secondary recovery system", bold)
-    recovery = [
-        "Tumble recovery", "Streamer", "Parachute", "Glider",
-        "Helicopter", "Drag brakes", "Horizontal spin"
+    fields = [
+        ("Registration ID", record["id"]),
+        ("Team Representative", record["participant_name"]),
+        ("Team Name", record["team"]),
+        ("Model Full Length", f'{record["model_full_length"]} cm'),
+        ("Model Outer Diameter", f'{record["model_outer_diameter"]} cm'),
+        ("Number of Fins", record["model_fins_number"]),
+        ("Model Total Mass", f'{record["model_total_mass"]} g'),
+        ("Registration Date", record["created_at"]),
     ]
-    yl = checklist(pdf, lx + 6, yl, box_width - 12, recovery,
-                   font, size=6.5, row_height=14)
-    yr = checklist(pdf, rx + 6, yr, box_width - 12, recovery,
-                   font, size=6.5, row_height=14)
-    y_mid = min(yl, yr) - 3
 
-    yl = section(pdf, lx, y_mid, box_width, "Parachute description", bold)
-    yr = section(pdf, rx, y_mid, box_width, "Streamer description", bold)
+    for label, value in fields:
+        pdf.setFont(bold, 10)
+        pdf.setFillColorRGB(0.4, 0.2, 0.2)
+        pdf.drawString(50, y, str(label))
 
-    yl = heading(pdf, lx + 6, yl, "Parachute shape", bold)
-    yl = checklist(pdf, lx + 6, yl, box_width - 12,
-                   ["Circle", "Square", "Hexagon", "Octagon"],
-                   font, columns=2, size=6.4, row_height=14)
-    yl = heading(pdf, lx + 6, yl, "Material", bold)
-    yl = checklist(pdf, lx + 6, yl, box_width - 12,
-                   ["Plastic", "Cloth"],
-                   font, columns=2, size=6.4, row_height=14)
+        pdf.setFont(font, 10)
+        pdf.setFillColorRGB(0.15, 0.15, 0.15)
+        pdf.drawString(230, y, str(value))
 
-    yl = fields(pdf, lx + 6, yl, box_width - 12, [
-        "Canopy area", "Color", "Mass", "Number of shroud lines",
-        "Shroud line length"
-    ], font, size=6.4, step=19)
+        y -= 35
 
-    yr = heading(pdf, rx + 6, yr, "Material", bold)
-    yr = checklist(pdf, rx + 6, yr, box_width - 12,
-                   ["Paper", "Plastic", "Cloth"],
-                   font, columns=2, size=6.4, row_height=14)
-    yr = fields(pdf, rx + 6, yr, box_width - 12,
-                ["Length", "Width", "Color", "Mass"],
-                font, size=6.4, step=19)
-
-   
-    y_bottom = min(yl, yr) - 3
-
-    yl = section(pdf, lx, y_bottom, box_width, "Helicopter description", bold)
-    yr = section(pdf, rx, y_bottom, box_width, "Glider description", bold)
-
-    yl = fields(pdf, lx + 6, yl, box_width - 12, [
-        "Number of blades", "Blade area (one blade)", "Blade length",
-        "Blade chord length", "Blade mount angle", "Rotor disk area"
-    ], font, size=6.2, step=18)
-    yl = heading(pdf, lx + 6, yl, "Blade position", bold)
-    yl = checklist(pdf, lx + 6, yl, box_width - 12,
-                   ["Carried internally", "Hinged near front",
-                    "Hinged near rear"], font, size=6.1, row_height=13)
-    yl = heading(pdf, lx + 6, yl, "Blade type", bold)
-    checklist(pdf, lx + 6, yl, box_width - 12,
-              ["Flat", "Chambered", "Symmetrical"],
-              font, size=6.1, row_height=13)
-
-    yr = heading(pdf, rx + 6, yr, "Vehicle", bold)
-    yr = checklist(pdf, rx + 6, yr, box_width - 12,
-                   ["Primary vehicle", "Parasite on rocket"],
-                   font, columns=2, size=5.9, row_height=13)
-
-    yr = heading(pdf, rx + 6, yr, "Glider type", bold)
-    yr = checklist(pdf, rx + 6, yr, box_width - 12,
-                   ["Boost-glider", "Rocket-glider"],
-                   font, columns=2, size=5.9, row_height=13)
-
-    yr = heading(pdf, rx + 6, yr, "Glider configuration", bold)
-    yr = checklist(pdf, rx + 6, yr, box_width - 12,
-                   ["Conventional", "Canard", "Flying wing"],
-                   font, columns=2, size=5.9, row_height=13)
-    fields(pdf, rx + 6, yr, box_width - 12, [
-        "Length", "Wing span", "Wing area", "Chord length", "CG (glide)",
-        "Wing sweep angle", "Glide mass", "Dihedral angle",
-        "Horizontal tail area", "Vertical tail area",
-        "Horizontal tail span", "Vertical tail span",
-        "Horizontal tail chord", "Vertical tail chord"
-    ], font, size=5.8, step=16)
-
-    pdf.setFont(font, 6)
-    pdf.drawString(left, 15,
-                   "SRDS | Technical fields are intentionally left blank for manual completion")
     pdf.save()
     buffer.seek(0)
     return buffer
-
 
 def send_pdf_to_telegram(record_id, participant, pdf_buffer):
     """Send one notification with the generated PDF attached to the private chat."""
@@ -331,8 +201,8 @@ def send_pdf_to_telegram(record_id, participant, pdf_buffer):
 
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendDocument"
     caption = (
-        f"Новая регистрация SRDS-{record_id:04d}\n"
-        f"Участник: {participant}"
+        f"New registration LAUNCHCORE-{record_id:04d}\n"
+        f"Team Representative: {participant}"
     )
     try:
         pdf_buffer.seek(0)
@@ -341,7 +211,7 @@ def send_pdf_to_telegram(record_id, participant, pdf_buffer):
             data={"chat_id": CHAT_ID, "caption": caption},
             files={
                 "document": (
-                    f"SRDS_{record_id:04d}.pdf",
+                    f"LAUNCHCORE_{record_id:04d}.pdf",
                     pdf_buffer.getvalue(),
                     "application/pdf",
                 )
@@ -356,7 +226,7 @@ def send_pdf_to_telegram(record_id, participant, pdf_buffer):
         return False, "Could not connect to Telegram. The registration is still saved."
 
 st.set_page_config(
-    page_title="Smart Rocket Data Sheet",
+    page_title="LAUNCHCORE",
     page_icon="📋",
     layout="centered",
 )
@@ -380,9 +250,9 @@ if st.session_state.get("registration_success", False):
         <div style="text-align:center; padding:100px 10px;">
             <div style="font-size:90px; color:#28a745;">✓</div>
             <h1 style="color:#28a745;">
-                Регистрация успешно отправлена!
+                Регистрация успешно отправлена! / Registration submitted successfully!
             </h1>
-            <p>Спасибо за участие в Rocketry Challenge</p>
+            <p>Спасибо за участие в Rocketry Challenge / Thank you for participating in the Rocketry Challenge</p>
         </div>
         """,
         unsafe_allow_html=True
@@ -391,33 +261,61 @@ if st.session_state.get("registration_success", False):
 
 
 
-st.title("Smart Rocket Data Sheet")
-st.subheader("Система регистрации участников турнира")
-st.caption("Registration form")
+st.title("UMUT ROCKETRY / ЛАБОРАТОРИЯ РАКЕТОСТРОЕНИЯ")
+st.subheader("Система регистрации команд / Team Registration System")
+st.caption("Форма регистрации / Registration Form")
 st.divider()
 
-st.header("Регистрация участника")
-st.write("Заполните форму и нажмите «Отправить регистрацию».")
+st.header("Регистрация команды / Team Registration")
+st.write("Заполните форму и нажмите «Отправить регистрацию» / Complete the form and click “Submit Registration”.")
 
 with st.form("registration_form", clear_on_submit=True):
-    st.subheader("Данные участника")
-    participant = st.text_input("Имя и фамилия участника *")
-    email = st.text_input("Электронная почта")
 
-    st.subheader("Данные владельца и проекта")
-    rocket_name = st.text_input("Rocket name / Название ракеты *")
-    owner_name = st.text_input("Owner's name / Имя владельца *")
-    team = st.text_input("Team / Команда")
-    address = st.text_input("Address / Адрес")
-    city = st.text_input("City / Город")
-    state = st.text_input("State / Область или регион")
-    zip_code = st.text_input("Zip / Почтовый индекс")
+    st.subheader("Представитель команды / Team Representative")
 
-    submitted = st.form_submit_button("Отправить регистрацию", type="primary")
+    participant = st.text_input(
+        "Представитель команды / Team Representative *"
+    )
 
+    team = st.text_input(
+        "Название команды / Team Name *"
+    )
+
+    st.subheader("Характеристики модели S1 / S1 Model Specifications")
+
+    model_full_length = st.number_input(
+        "Полная длина модели / Model Full Length (cm)",
+        min_value=40.0,
+        max_value=110.0,
+        value=40.0,
+        step=1.0
+    )
+
+    model_outer_diameter = st.selectbox(
+        "Внешний диаметр модели / Model Outer Diameter (cm)",
+        [3, 4, 5]
+    )
+
+    model_fins_number = st.selectbox(
+        "Количество стабилизаторов / Number of Fins",
+        [3, 4, 5, 6]
+    )
+
+    model_total_mass = st.number_input(
+        "Общая масса модели / Model Total Mass (g)",
+        min_value=0.1,
+        max_value=150.0,
+        value=1.0,
+        step=0.1
+    )
+
+    submitted = st.form_submit_button(
+        "Отправить регистрацию / Submit Registration",
+        type="primary"
+    )
 
 if submitted:
-    if participant.strip() and rocket_name.strip() and owner_name.strip():
+    if participant.strip() and team.strip():
         try:
             registration_id = str(uuid.uuid4())
 
@@ -425,53 +323,39 @@ if submitted:
                 "participant": participant.strip(),
                 "participant_name": participant.strip(),
                 "registration_id": registration_id,
-                "project": rocket_name.strip(),
+                "project": team.strip(),
                 "team": team.strip(),
-                "email": email.strip(),
-                "rocket_name": rocket_name.strip(),
-                "owner_name": owner_name.strip(),
-                "address": address.strip(),
-                "city": city.strip(),
-                "state": state.strip(),
-                "zip_code": zip_code.strip(),
+                "model_full_length": model_full_length,
+                "model_outer_diameter": model_outer_diameter,
+                "model_fins_number": model_fins_number,
+                "model_total_mass": model_total_mass,
             }).select("*").execute()
 
             row = response.data[0]
             record_id = int(row["id"])
 
-            record = (
-                record_id,
-                row["participant"],
-                row["project"],
-                row.get("team"),
-                row.get("email"),
-                row.get("created_at"),
-                row.get("rocket_name"),
-                row.get("owner_name"),
-                row.get("address"),
-                row.get("city"),
-                row.get("state"),
-                row.get("zip_code"),
-            )
-
-            pdf_buffer = create_pdf(record)
+            pdf_buffer = create_pdf(row)
 
             sent, message = send_pdf_to_telegram(
-                record_id, participant.strip(), pdf_buffer
+                record_id,
+                participant.strip(),
+                pdf_buffer
             )
 
             if sent:
                 st.session_state["registration_success"] = True
                 st.rerun()
             else:
-                st.warning(f"Регистрация сохранена, но Telegram: {message}")
+                st.warning(
+                    f"Регистрация сохранена, но Telegram: {message}"
+                )
 
         except Exception as e:
             st.error(f"Ошибка сохранения регистрации: {e}")
 
     else:
         st.warning(
-            "Заполните обязательные поля: участник, название ракеты и владелец."
+            "Заполните обязательные поля: представитель команды и название команды / Please complete the required fields: team representative and team name."
         )
 
-st.caption("После отправки заявки вы увидите подтверждение. PDF направляется организаторам.")
+st.caption("После отправки вы увидите подтверждение / A confirmation will appear after submission. PDF-копия / PDF copy отправляется организаторам / is sent to the organizers.")
